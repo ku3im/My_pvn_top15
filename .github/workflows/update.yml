@@ -1,0 +1,26 @@
+name: Update Top 15 VLESS
+
+on:
+  schedule:
+    - cron: '15 * * * *' # Запуск каждый час на 15-й минуте
+  workflow_dispatch:       # Возможность запустить вручную кнопкой
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch and filter top 15 VLESS
+        run: |
+          curl -s "https://githubusercontent.com" | grep "^vless://" | head -n 15 > top15.txt
+
+      - name: Commit and push if changed
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@https://github.com"
+          git add top15.txt
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update top 15" && git push)
