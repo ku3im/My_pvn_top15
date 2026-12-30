@@ -16,11 +16,13 @@ jobs:
 
       - name: Fetch and filter top 15 VLESS
         run: |
-          curl -s "https://githubusercontent.com" | grep "^vless://" | head -n 15 > top15.txt
+          REPO="kort0881/vpn-vless-configs-russia"
+          FILE="main/data/githubmirror/ru-sni/vless.txt"
+          curl -s "https://githubusercontent.com{REPO}/${FILE}" | grep "^vless://" | head -n 15 > top15.txt
 
       - name: Commit and push if changed
         run: |
           git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@https://github.com"
+          git config --global user.email "41898282+github-actions[bot]@https://github.com"
           git add top15.txt
           git diff --quiet && git diff --staged --quiet || (git commit -m "Update top 15" && git push)
