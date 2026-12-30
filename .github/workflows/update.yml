@@ -16,9 +16,11 @@ jobs:
 
       - name: Fetch and filter top 15 VLESS
         run: |
-          REPO="kort0881/vpn-vless-configs-russia"
+          HOST="raw.githubusercontent"
+          USER="kort0881"
+          REPO="vpn-vless-configs-russia"
           FILE="main/data/githubmirror/ru-sni/vless.txt"
-          curl -s "https://githubusercontent.com{REPO}/${FILE}" | grep "^vless://" | head -n 15 > top15.txt
+          curl -sL "https://${HOST}.com/${USER}/${REPO}/${FILE}" | grep "^vless://" | head -n 15 > top15.txt
 
       - name: Commit and push if changed
         run: |
