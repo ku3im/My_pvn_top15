@@ -2,8 +2,8 @@ name: Update Top 15 VLESS
 
 on:
   schedule:
-    - cron: '15 * * * *' # Запуск каждый час на 15-й минуте
-  workflow_dispatch:       # Возможность запустить вручную кнопкой
+    - cron: '15 * * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
