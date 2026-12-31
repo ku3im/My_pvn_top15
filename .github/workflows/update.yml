@@ -17,10 +17,12 @@ jobs:
       - name: Fetch and filter top 15 VLESS
         run: |
           HOST="raw.githubusercontent"
-          USER="kort0881"
-          REPO="vpn-vless-configs-russia"
-          FILE="main/data/githubmirror/ru-sni/vless.txt"
-          curl -sL "https://${HOST}.com/${USER}/${REPO}/${FILE}" | grep "^vless://" | head -n 15 > top15.txt
+          {
+            curl -sL "https://${HOST}.com/kort0881/vpn-vless-configs-russia/main/data/githubmirror/ru-sni/vless.txt" | grep "^vless://" | head -n 6
+            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-checked.txt" | grep "^vless://" | head -n 4
+            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/Vless-Reality-White-Lists-Rus-Mobile.txt" | grep "^vless://" | head -n 3
+            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/WHITE-SNI-RU-all.txt" | grep "^vless://" | head -n 5
+          } | awk '!seen[$0]++' | head -n 15 > top15.txt
 
       - name: Commit and push if changed
         run: |
