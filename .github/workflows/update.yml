@@ -18,10 +18,10 @@ jobs:
         run: |
           HOST="raw.githubusercontent"
           {
-            curl -sL "https://${HOST}.com/kort0881/vpn-vless-configs-russia/main/data/githubmirror/ru-sni/vless.txt" | grep "^vless://" | head -n 6
-            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-checked.txt" | grep "^vless://" | head -n 4
-            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/Vless-Reality-White-Lists-Rus-Mobile.txt" | grep "^vless://" | head -n 3
-            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/WHITE-SNI-RU-all.txt" | grep "^vless://" | head -n 5
+            curl -sL "https://${HOST}.com/kort0881/vpn-vless-configs-russia/main/data/githubmirror/ru-sni/vless.txt" | grep "^vless://" | head -n 6 || true
+            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-checked.txt" | grep "^vless://" | head -n 4 || true
+            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/Vless-Reality-White-Lists-Rus-Mobile.txt" | grep "^vless://" | head -n 3 || true
+            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/WHITE-SNI-RU-all.txt" | grep "^vless://" | head -n 5 || true
           } | awk '!seen[$0]++' | head -n 15 > top15.txt
 
       - name: Commit and push if changed
