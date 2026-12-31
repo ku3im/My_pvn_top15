@@ -16,18 +16,41 @@ jobs:
 
       - name: Fetch and filter top 40 VLESS
         run: |
-          HOST="raw.githubusercontent"
-          WHITE_SNI="yandex\.|ya\.ru|vk\.com|vk\.ru|mail\.ru|ok\.ru|rutube\.ru|ozon\.ru|wildberries\.ru|sberbank\.ru|tbank\.ru|gosuslugi\.ru|avito\.ru|dzen\.ru|kinopoisk\.ru|2gis\.ru|smotrim\.ru|rbc\.ru|lenta\.ru|max\.ru|magnit\.ru|x5\.ru"
-          {
-            curl -sL "https://${HOST}.com/kort0881/vpn-vless-configs-russia/main/data/githubmirror/ru-sni/vless.txt" || true
-            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-checked.txt" || true
-            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/Vless-Reality-White-Lists-Rus-Mobile.txt" || true
-            curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/WHITE-SNI-RU-all.txt" || true
-          } | grep "^vless://" | grep "security=reality" | grep -E "sni=([^&]*\.)?(${WHITE_SNI})" | sed -E 's/[[:space:]]*\|[[:space:]]*[0-9]+ms$//' | awk -F'[@?]' '!seen[$2]++' | head -n 40 > top15.txt
+          HOST="raw.githubusercontent.com"
+          WHITE_SNI="yandex\.[a-z]{2,}|ya\.ru|vk\.com|vk\.[a-z]{2,}|mail\.ru|ok\.ru|rutube\.ru|ozon\.ru|wildberries\.ru|sberbank\.[a-z]{2,}|tbank\.ru|gosuslugi\.ru|avito\.ru|dzen\.ru|kinopoisk\.ru|2gis\.ru|smotrim\.ru|rbc\.ru|lenta\.ru|max\.ru|magnit\.ru|x5\.[a-z]{2,}|yastatic\.net|vtb\.ru|alfabank\.ru|gazprombank\.ru|hh\.ru|mos\.ru|lamoda\.ru|ivi\.ru|drom\.ru|dns-shop\.ru|citilink\.ru|mts\.ru|megafon\.ru|beeline\.ru|tele2\.ru|rt\.ru"
+
+          for path in \
+            "igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-checked.txt" \
+            "igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-all.txt" \
+            "igareck/vpn-configs-for-russia/main/WHITE-SNI-RU-all.txt" \
+            "igareck/vpn-configs-for-russia/main/Vless-Reality-White-Lists-Rus-Mobile.txt" \
+            "kort0881/vpn-vless-configs-russia/main/data/githubmirror/clean/vless.txt" \
+            "igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS.txt" \
+            "igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS_mobile.txt"; do
+            curl -sL --max-time 20 --retry 2 "https://${HOST}/${path}" || true
+            echo
+          done \
+            | tr -d '\r' \
+            | sed 's/&amp;/\&/g' \
+            | grep "^vless://" \
+            | grep -iE "\?[^#]*[?&]security=reality(&|#|$)" \
+            | grep -iE "\?[^#]*[?&]pbk=[^&]+" \
+            | grep -iE "\?[^#]*[?&]sni=([^&]*\.)?(${WHITE_SNI})\.?(&|#|$)" \
+            | sed -E 's/[[:space:]]*\|[[:space:]]*[0-9]+ms.*$//' \
+            | awk -F'[@?]' '!seen[$2]++' \
+            | head -n 40 > top15.txt.tmp
+
+          if [ -s top15.txt.tmp ]; then
+            mv top15.txt.tmp top15.txt
+          else
+            rm -f top15.txt.tmp
+            echo "No matching VLESS configs found" >&2
+            exit 1
+          fi
 
       - name: Commit and push if changed
         run: |
-          git config --global user.name "github-actions"
-          git config --global user.email "github-actions-bot"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add top15.txt
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update top 40" && git push)
+          git diff --staged --quiet || (git commit -m "Update top 40" && git push)
