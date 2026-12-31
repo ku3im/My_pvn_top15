@@ -23,13 +23,7 @@ jobs:
             curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-checked.txt" || true
             curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/Vless-Reality-White-Lists-Rus-Mobile.txt" || true
             curl -sL "https://${HOST}.com/igareck/vpn-configs-for-russia/main/WHITE-SNI-RU-all.txt" || true
-          } | grep "^vless://" \
-            | grep "security=reality" \
-            | grep -E "sni=([^&]*\.)?(${WHITE_SNI})" \
-
-            | sed -E 's/[[:space:]]*\|[[:space:]]*[0-9]+ms$//' \
-            | awk -F'[@?]' '!seen[$2]++' \
-            | head -n 40 > top15.txt
+          } | grep "^vless://" | grep "security=reality" | grep -E "sni=([^&]*\.)?(${WHITE_SNI})" | sed -E 's/[[:space:]]*\|[[:space:]]*[0-9]+ms$//' | awk -F'[@?]' '!seen[$2]++' | head -n 40 > top15.txt
 
       - name: Commit and push if changed
         run: |
