@@ -16,29 +16,54 @@ jobs:
 
       - name: Fetch and filter top 40 VLESS
         run: |
-          HOST="raw.githubusercontent.com"
-          WHITE_SNI="yandex\.[a-z]{2,}|ya\.ru|vk\.com|vk\.[a-z]{2,}|mail\.ru|ok\.ru|rutube\.ru|ozon\.ru|wildberries\.ru|sberbank\.[a-z]{2,}|tbank\.ru|gosuslugi\.ru|avito\.ru|dzen\.ru|kinopoisk\.ru|2gis\.ru|smotrim\.ru|rbc\.ru|lenta\.ru|max\.ru|magnit\.ru|x5\.[a-z]{2,}|yastatic\.net|vtb\.ru|alfabank\.ru|gazprombank\.ru|hh\.ru|mos\.ru|lamoda\.ru|ivi\.ru|drom\.ru|dns-shop\.ru|citilink\.ru|mts\.ru|megafon\.ru|beeline\.ru|tele2\.ru|rt\.ru"
+          WHITE_SNI="yandex\.[a-z]{2,}|yandex\.net|ya\.ru|vk\.com|vk\.[a-z]{2,}|mail\.ru|ok\.ru|rutube\.ru|ozon\.ru|wildberries\.ru|sberbank\.[a-z]{2,}|tbank\.ru|gosuslugi\.ru|avito\.ru|dzen\.ru|kinopoisk\.ru|2gis\.ru|smotrim\.ru|rbc\.ru|lenta\.ru|max\.ru|magnit\.ru|x5\.[a-z]{2,}|yastatic\.net|vtb\.ru|alfabank\.ru|gazprombank\.ru|hh\.ru|mos\.ru|lamoda\.ru|ivi\.ru|drom\.ru|dns-shop\.ru|citilink\.ru|mts\.ru|megafon\.ru|beeline\.ru|tele2\.ru|rt\.ru"
 
-          for path in \
+          fetch_paths() {
+            for path in "$@"; do
+              curl -sL --max-time 20 --retry 2 "https://raw.githubusercontent.com/${path}" || true
+              echo
+            done
+          }
+
+          normalize_reality() {
+            tr -d '\r' \
+              | sed 's/&amp;/\&/g' \
+              | { grep "^vless://" || true; } \
+              | { grep -iE "^[^#?]*\?([^#]*&)?security=reality(&|#|$)" || true; } \
+              | { grep -iE "^[^#?]*\?([^#]*&)?pbk=[^&#]+" || true; } \
+              | sed -E 's/[[:space:]]*\|[[:space:]]*[0-9]+ms.*$//'
+          }
+
+          # Проверенные списки из kort0881/vpn-checker-backend (источник @vlesstrojan)
+          CHECKED_RAW=$(fetch_paths \
+            "kort0881/vpn-checker-backend/main/checked/RU_Best/ru_white_all_WHITE.txt" \
+            "kort0881/vpn-checker-backend/main/checked/My_Euro/my_euro_all_WHITE.txt" \
+            "kort0881/vpn-checker-backend/main/checked/RU_Best/ru_white_part1.txt" \
+            "kort0881/vpn-checker-backend/main/checked/RU_Best/ru_white_part2.txt" \
+            "kort0881/vpn-checker-backend/main/checked/My_Euro/my_euro_part1.txt" \
+            "kort0881/vpn-checker-backend/main/checked/My_Euro/my_euro_part2.txt" \
+            "kort0881/vpn-checker-backend/main/checked/My_Euro/my_euro_part3.txt" \
+            | normalize_reality)
+
+          # Белые и полные списки из igareck и kort0881/vpn-vless-configs-russia
+          OTHER_RAW=$(fetch_paths \
             "igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-checked.txt" \
             "igareck/vpn-configs-for-russia/main/WHITE-CIDR-RU-all.txt" \
             "igareck/vpn-configs-for-russia/main/WHITE-SNI-RU-all.txt" \
             "igareck/vpn-configs-for-russia/main/Vless-Reality-White-Lists-Rus-Mobile.txt" \
             "kort0881/vpn-vless-configs-russia/main/data/githubmirror/clean/vless.txt" \
             "igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS.txt" \
-            "igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS_mobile.txt"; do
-            curl -sL --max-time 20 --retry 2 "https://${HOST}/${path}" || true
-            echo
-          done \
-            | tr -d '\r' \
-            | sed 's/&amp;/\&/g' \
-            | grep "^vless://" \
-            | grep -iE "\?[^#]*[?&]security=reality(&|#|$)" \
-            | grep -iE "\?[^#]*[?&]pbk=[^&]+" \
-            | grep -iE "\?[^#]*[?&]sni=([^&]*\.)?(${WHITE_SNI})\.?(&|#|$)" \
-            | sed -E 's/[[:space:]]*\|[[:space:]]*[0-9]+ms.*$//' \
-            | awk -F'[@?]' '!seen[$2]++' \
-            | head -n 40 > top15.txt.tmp
+            "igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS_mobile.txt" \
+            | normalize_reality)
+
+          {
+            # Эшелон 1: строго RU белые SNI + Reality
+            printf '%s\n' "$CHECKED_RAW" "$OTHER_RAW" \
+              | { grep -iE "^[^#?]*\?([^#]*&)?sni=([^&]*\.)?(${WHITE_SNI})\.?(&|#|$)" || true; }
+            # Эшелон 2 (добор до 40): проверенные Reality без cloudflare.com
+            printf '%s\n' "$CHECKED_RAW" \
+              | { grep -ivE "^[^#?]*\?([^#]*&)?sni=([^&]*\.)?cloudflare\.com\.?(&|#|$)" || true; }
+          } | awk -F'[@?]' '!seen[$2]++' | head -n 40 > top15.txt.tmp
 
           if [ -s top15.txt.tmp ]; then
             mv top15.txt.tmp top15.txt
